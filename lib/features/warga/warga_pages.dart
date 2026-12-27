@@ -34,6 +34,7 @@ class WargaDashboardPage extends StatelessWidget {
               'Dashboard Warga',
               subtitle: 'Selamat datang, ${store.currentUser?.name ?? ''}',
             ),
+            const SimulasiBanner(),
             Padding(
               padding: const EdgeInsets.all(16),
               child: GridView.count(
@@ -102,6 +103,7 @@ class TagihanSayaPage extends StatelessWidget {
               'Tagihan Saya',
               subtitle: 'Pilih tagihan untuk membayar',
             ),
+            const SimulasiBanner(),
             const SizedBox(height: 8),
             if (mine.isEmpty)
               const EmptyState(
@@ -287,6 +289,7 @@ class _DetailTagihanPageState extends State<DetailTagihanPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const SimulasiBanner(),
                     const SizedBox(height: 12),
                     Card(
                       child: Padding(
