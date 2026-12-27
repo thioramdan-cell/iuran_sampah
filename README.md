@@ -1,71 +1,78 @@
-# Iuran Sampah Desa — Aplikasi Flutter (Simulasi)
+# Iuran Sampah Desa
 
-Aplikasi Flutter untuk tugas Pemrograman Multiple Platform: pengelolaan iuran
-sampah desa untuk admin/bendahara dan warga, berjalan di **Android dan web**
-dari satu proyek. Tampilan mengikuti pola Figma (sidebar biru di web,
-top bar + drawer di mobile). Nama font dan kode warna persis Figma belum
-dapat dipastikan, jadi tema memakai sans-serif bawaan dan biru dominan.
+Aplikasi multiplatform berbasis Flutter untuk membantu pengelolaan iuran sampah desa. Aplikasi menyediakan alur untuk admin/bendahara dan warga, serta dirancang untuk dijalankan pada Android dan web dari satu basis kode.
 
-## Penting: mode simulasi, tanpa backend
+## Fitur
 
-- Tidak ada Laravel/backend/payment gateway/webhook.
-- Data demo tersimpan **lokal** sebagai JSON di SharedPreferences
-  (Android) / localStorage (browser web).
-- Data Android dan web **tidak tersinkron**: masing-masing platform dan
-  browser punya salinannya sendiri. Alur admin–warga berjalan dalam satu
-  aplikasi yang sama dengan berganti akun (logout/login).
-- QR yang ditampilkan adalah **QRIS statis simulasi**, bukan QRIS sungguhan
-  dan tidak memproses pembayaran. Warga mengisi nominal dan mengunggah
-  bukti; admin memeriksa bukti dan mengubah status secara manual.
-  Status "menunggu verifikasi" bukan konfirmasi pembayaran sungguhan.
-- Menghapus data aplikasi/cache browser akan mengembalikan data ke data
-  simulasi awal.
+- Login terpisah untuk admin dan warga, serta pendaftaran warga.
+- Dashboard dan pengelolaan data warga, tagihan, pembayaran, dan pengguna.
+- Pengaturan informasi pembayaran dan verifikasi bukti pembayaran oleh admin.
+- Warga dapat melihat tagihan dan riwayat pembayaran, serta mengirim bukti pembayaran.
+- Laporan dan log aktivitas.
+- Antarmuka menyesuaikan ukuran layar: sidebar pada layar lebar dan top bar dengan drawer pada layar kecil.
 
-## Akun demo
+## Batasan mode demo
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@desa.id | admin123 |
-| Warga | budi@warga.id | warga123 |
+Aplikasi ini menggunakan data simulasi yang disimpan secara lokal. Aplikasi tidak terhubung ke backend, Laravel, atau payment gateway.
 
-Warga demo lain: siti@, ahmad@, dewi@, hendra@warga.id (password sama).
-Pendaftaran mandiri hanya untuk warga; akun admin dibuat admin melalui
-Kelola User.
+- Data Android dan web tersimpan terpisah pada perangkat atau browser masing-masing; data tidak tersinkron antarperangkat.
+- QR yang ditampilkan merupakan QRIS statis simulasi. QR tersebut tidak memproses pembayaran sungguhan dan tidak mengonfirmasi transaksi secara otomatis.
+- Warga mengisi nominal dan mengirim bukti pembayaran. Admin memeriksa bukti dan memperbarui status secara manual.
+- Menghapus data aplikasi atau penyimpanan situs browser dapat mengembalikan data ke kondisi simulasi awal.
 
-## Menjalankan
+## Persyaratan
 
-Prasyarat: Flutter SDK stabil dan Android Studio (untuk Android).
+- Flutter SDK stable yang sesuai dengan batas versi pada `pubspec.yaml`.
+- Android Studio dan Android SDK untuk menjalankan aplikasi Android.
+- Google Chrome untuk menjalankan aplikasi web secara lokal.
+
+Pastikan Flutter terpasang dengan benar menggunakan:
+
+```bash
+flutter doctor
+```
+
+## Menyiapkan dan menjalankan
+
+Jalankan perintah dari direktori proyek yang berisi `pubspec.yaml`:
 
 ```bash
 flutter pub get
-flutter run                 # perangkat/emulator Android terpilih
-flutter run -d chrome       # web
-flutter build apk           # APK rilis
-flutter build web           # hasil web di build/web
+flutter run
 ```
 
-Di Android Studio: buka folder proyek ini, tunggu `pub get`, pilih
-perangkat/emulator, lalu Run. Untuk web pilih target Chrome pada daftar
-perangkat. Panduan rinci ada di `docs/panduan-menjalankan.md`.
+Untuk menjalankan versi web di Chrome:
 
-## Struktur
+```bash
+flutter run -d chrome
+```
+
+Untuk membuat hasil build:
+
+```bash
+flutter build apk
+flutter build web
+```
+
+Hasil build web tersedia di `build/web`. Untuk langkah konfigurasi dan menjalankan melalui Android Studio, lihat `docs/panduan-menjalankan.md`.
+
+## Struktur proyek
 
 ```text
 lib/
-  main.dart                 # titik masuk + pengarahan login/role
-  core/                     # model, penyimpanan lokal, tema, widget bersama
+  main.dart
+  core/                   # Model, penyimpanan lokal, tema, dan widget bersama
   features/
-    auth/                   # Login Admin, Login Warga, Daftar Warga
-    shell/                  # sidebar (web) + drawer (mobile)
-    admin_dashboard/
-    admin_master/           # Data Warga, Tagihan, Kelola User
-    admin_pembayaran/       # Data Pembayaran, Verifikasi, Pengaturan
-    warga/                  # Dashboard, Tagihan Saya, detail QRIS, Riwayat
-    laporan/
-    log_aktivitas/
-docs/                       # panduan, GitHub, pembagian anggota
+    auth/                 # Login dan pendaftaran warga
+    shell/                # Navigasi aplikasi
+    admin_dashboard/      # Dashboard admin
+    admin_master/         # Data warga, tagihan, dan kelola pengguna
+    admin_pembayaran/     # Pembayaran, verifikasi, dan pengaturan pembayaran
+    warga/                # Dashboard, tagihan, QR simulasi, dan riwayat warga
+    laporan/              # Laporan
+    log_aktivitas/        # Log aktivitas
 ```
 
-Pembagian kerja dan peta file per anggota ada di
-`docs/pembagian-anggota/`. Langkah GitHub ada di `docs/github.md`.
-Setiap anggota commit sendiri dari akun GitHub masing-masing.
+## Catatan keamanan dan penggunaan
+
+Data dan akun dalam aplikasi ini ditujukan untuk demonstrasi lokal. Jangan gunakan data pribadi atau informasi pembayaran sungguhan. Jangan menambahkan kata sandi, token, kunci API, atau kredensial rahasia ke repository.
