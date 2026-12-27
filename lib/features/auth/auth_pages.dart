@@ -30,7 +30,13 @@ class _LoginPageState extends State<LoginPage> {
   void _submit() {
     if (!_form.currentState!.validate()) return;
     final error = widget.store.login(_email.text, _password.text, widget.role);
-    if (error != null) showMessage(context, error);
+    if (error != null) {
+      showMessage(context, error);
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
   }
 
   @override
