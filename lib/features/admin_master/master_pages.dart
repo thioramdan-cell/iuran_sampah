@@ -24,60 +24,94 @@ class _WargaListPageState extends State<WargaListPage> {
     final email = TextEditingController();
     final password = TextEditingController();
     final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(warga == null ? 'Tambah Warga' : 'Ubah Warga'),
-        content: SizedBox(
-          width: 420,
-          child: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _text(nama, 'Nama'),
-                  _text(alamat, 'Alamat'),
-                  _text(noHp, 'Nomor HP', keyboard: TextInputType.phone),
-                  if (warga == null) ...[
-                    _text(
-                      email,
-                      'Email login',
-                      keyboard: TextInputType.emailAddress,
-                    ),
-                    _text(password, 'Password awal', obscure: true),
+
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(warga == null ? 'Tambah Warga' : 'Ubah Warga'),
+          content: SizedBox(
+            width: 420,
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _text(nama, 'Nama'),
+                    _text(alamat, 'Alamat'),
+                    _text(noHp, 'Nomor HP', keyboard: TextInputType.phone),
+                    if (warga == null) ...[
+                      _text(
+                        email,
+                        'Email login',
+                        keyboard: TextInputType.emailAddress,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Email login wajib diisi';
+                          }
+                          if (!v.contains('@')) {
+                            return 'Format email tidak valid';
+                          }
+                          return null;
+                        },
+                      ),
+                      _text(
+                        password,
+                        'Password awal',
+                        obscure: true,
+                        validator: (v) {
+                          if (v == null || v.isEmpty) {
+                            return 'Password awal wajib diisi';
+                          }
+                          if (v.length < 6) {
+                            return 'Password minimal 6 karakter';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(context, true);
+                }
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(context, true);
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-    if (saved == true && mounted) {
-      final error = widget.store.saveWarga(
-        id: warga?.id,
-        nama: nama.text.trim(),
-        alamat: alamat.text.trim(),
-        noHp: noHp.text.trim(),
-        email: warga == null ? email.text : null,
-        password: warga == null ? password.text : null,
       );
-      if (error != null) showMessage(context, error);
+
+      if (saved == true && mounted) {
+        final error = widget.store.saveWarga(
+          id: warga?.id,
+          nama: nama.text.trim(),
+          alamat: alamat.text.trim(),
+          noHp: noHp.text.trim(),
+          email: warga == null ? email.text.trim() : null,
+          password: warga == null ? password.text : null,
+        );
+        if (error != null && mounted) {
+          showMessage(context, error);
+        }
+      }
+    } finally {
+      nama.dispose();
+      alamat.dispose();
+      noHp.dispose();
+      email.dispose();
+      password.dispose();
     }
   }
 
@@ -86,9 +120,14 @@ class _WargaListPageState extends State<WargaListPage> {
     return ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {
-        final items = widget.store.wargaList
-            .where((w) => w.nama.toLowerCase().contains(_query.toLowerCase()))
-            .toList();
+        final q = _query.trim().toLowerCase();
+        final items = widget.store.wargaList.where((w) {
+          if (q.isEmpty) return true;
+          return w.nama.toLowerCase().contains(q) ||
+              w.alamat.toLowerCase().contains(q) ||
+              w.noHp.contains(q);
+        }).toList();
+
         return ListView(
           children: [
             PageTitle(
@@ -103,7 +142,7 @@ class _WargaListPageState extends State<WargaListPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
                 decoration: const InputDecoration(
-                  hintText: 'Cari nama warga',
+                  hintText: 'Cari nama, alamat, atau nomor HP warga',
                   prefixIcon: Icon(Icons.search),
                 ),
                 onChanged: (v) => setState(() => _query = v),
@@ -115,7 +154,11 @@ class _WargaListPageState extends State<WargaListPage> {
               Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: ListTile(
-                  leading: CircleAvatar(child: Text(w.nama[0].toUpperCase())),
+                  leading: CircleAvatar(
+                    child: Text(
+                      w.nama.isNotEmpty ? w.nama[0].toUpperCase() : '?',
+                    ),
+                  ),
                   title: Text(w.nama),
                   subtitle: Text('${w.alamat}\n${w.noHp}'),
                   isThreeLine: true,
@@ -158,6 +201,7 @@ Widget _text(
   bool obscure = false,
   TextInputType? keyboard,
   List<TextInputFormatter>? formatters,
+  String? Function(String?)? validator,
 }) {
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),
@@ -167,8 +211,8 @@ Widget _text(
       keyboardType: keyboard,
       inputFormatters: formatters,
       decoration: InputDecoration(labelText: label),
-      validator: (v) =>
-          v == null || v.trim().isEmpty ? '$label wajib diisi' : null,
+      validator: validator ??
+          (v) => v == null || v.trim().isEmpty ? '$label wajib diisi' : null,
     ),
   );
 }
@@ -192,72 +236,103 @@ class _TagihanListPageState extends State<TagihanListPage> {
       text: '${tagihan?.jumlahIuran ?? 15000}',
     );
     final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: Text(tagihan == null ? 'Tambah Tagihan' : 'Ubah Tagihan'),
-          content: SizedBox(
-            width: 400,
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<int>(
-                    initialValue: bulan,
-                    decoration: const InputDecoration(labelText: 'Bulan'),
-                    items: [
-                      for (var b = 1; b <= 12; b++)
-                        DropdownMenuItem(
-                          value: b,
-                          child: Text(Tagihan.namaBulan[b]),
-                        ),
+
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setLocal) => AlertDialog(
+            title: Text(tagihan == null ? 'Tambah Tagihan' : 'Ubah Tagihan'),
+            content: SizedBox(
+              width: 400,
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DropdownButtonFormField<int>(
+                        initialValue: bulan,
+                        decoration: const InputDecoration(labelText: 'Bulan'),
+                        items: [
+                          for (var b = 1; b <= 12; b++)
+                            DropdownMenuItem(
+                              value: b,
+                              child: Text(Tagihan.namaBulan[b]),
+                            ),
+                        ],
+                        onChanged: (v) => setLocal(() => bulan = v ?? bulan),
+                      ),
+                      const SizedBox(height: 12),
+                      _text(
+                        tahun,
+                        'Tahun',
+                        keyboard: TextInputType.number,
+                        formatters: [FilteringTextInputFormatter.digitsOnly],
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Tahun wajib diisi';
+                          }
+                          final val = int.tryParse(v.trim());
+                          if (val == null || v.trim().length != 4 || val < 2000 || val > 2100) {
+                            return 'Tahun tidak valid (contoh: 2026)';
+                          }
+                          return null;
+                        },
+                      ),
+                      _text(
+                        jumlah,
+                        'Jumlah iuran (Rp)',
+                        keyboard: TextInputType.number,
+                        formatters: [FilteringTextInputFormatter.digitsOnly],
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Jumlah iuran wajib diisi';
+                          }
+                          final val = int.tryParse(v.trim());
+                          if (val == null || val <= 0) {
+                            return 'Jumlah iuran harus lebih dari 0';
+                          }
+                          return null;
+                        },
+                      ),
                     ],
-                    onChanged: (v) => setLocal(() => bulan = v ?? bulan),
                   ),
-                  const SizedBox(height: 12),
-                  _text(
-                    tahun,
-                    'Tahun',
-                    keyboard: TextInputType.number,
-                    formatters: [FilteringTextInputFormatter.digitsOnly],
-                  ),
-                  _text(
-                    jumlah,
-                    'Jumlah iuran (Rp)',
-                    keyboard: TextInputType.number,
-                    formatters: [FilteringTextInputFormatter.digitsOnly],
-                  ),
-                ],
+                ),
               ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (formKey.currentState!.validate()) {
+                    Navigator.pop(context, true);
+                  }
+                },
+                child: const Text('Simpan'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  Navigator.pop(context, true);
-                }
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
         ),
-      ),
-    );
-    if (saved == true && mounted) {
-      final error = widget.store.saveTagihan(
-        id: tagihan?.id,
-        bulan: bulan,
-        tahun: int.parse(tahun.text),
-        jumlah: int.parse(jumlah.text),
       );
-      if (error != null) showMessage(context, error);
+
+      if (saved == true && mounted) {
+        final error = widget.store.saveTagihan(
+          id: tagihan?.id,
+          bulan: bulan,
+          tahun: int.parse(tahun.text.trim()),
+          jumlah: int.parse(jumlah.text.trim()),
+        );
+        if (error != null && mounted) {
+          showMessage(context, error);
+        }
+      }
+    } finally {
+      tahun.dispose();
+      jumlah.dispose();
     }
   }
 
@@ -333,90 +408,120 @@ class UserListPage extends StatefulWidget {
 }
 
 class _UserListPageState extends State<UserListPage> {
+  String _query = '';
+
   Future<void> _form([UserAccount? user]) async {
     final name = TextEditingController(text: user?.name ?? '');
     final email = TextEditingController(text: user?.email ?? '');
     final password = TextEditingController();
     var role = user?.role ?? Role.warga;
     final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: Text(user == null ? 'Tambah User' : 'Ubah User'),
-          content: SizedBox(
-            width: 420,
-            child: Form(
-              key: formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _text(name, 'Nama'),
-                    _text(email, 'Email', keyboard: TextInputType.emailAddress),
-                    DropdownButtonFormField<Role>(
-                      initialValue: role,
-                      decoration: const InputDecoration(labelText: 'Role'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: Role.admin,
-                          child: Text('Admin'),
-                        ),
-                        DropdownMenuItem(
-                          value: Role.warga,
-                          child: Text('Warga'),
-                        ),
-                      ],
-                      onChanged: (v) => setLocal(() => role = v ?? role),
-                    ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: TextFormField(
-                        controller: password,
-                        obscureText: true,
-                        decoration: InputDecoration(
-                          labelText: user == null
-                              ? 'Password'
-                              : 'Password baru (kosongkan bila tidak diubah)',
-                        ),
-                        validator: (v) =>
-                            user == null && (v == null || v.length < 6)
-                            ? 'Password minimal 6 karakter'
-                            : null,
+
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setLocal) => AlertDialog(
+            title: Text(user == null ? 'Tambah User' : 'Ubah User'),
+            content: SizedBox(
+              width: 420,
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _text(name, 'Nama'),
+                      _text(
+                        email,
+                        'Email',
+                        keyboard: TextInputType.emailAddress,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Email wajib diisi';
+                          }
+                          if (!v.contains('@')) {
+                            return 'Format email tidak valid';
+                          }
+                          return null;
+                        },
                       ),
-                    ),
-                  ],
+                      DropdownButtonFormField<Role>(
+                        initialValue: role,
+                        decoration: const InputDecoration(labelText: 'Role'),
+                        items: [
+                          DropdownMenuItem(
+                            value: Role.admin,
+                            child: Text('Admin'),
+                          ),
+                          DropdownMenuItem(
+                            value: Role.warga,
+                            child: Text('Warga'),
+                          ),
+                        ],
+                        onChanged: (v) => setLocal(() => role = v ?? role),
+                      ),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: TextFormField(
+                          controller: password,
+                          obscureText: true,
+                          decoration: InputDecoration(
+                            labelText: user == null
+                                ? 'Password'
+                                : 'Password baru (kosongkan bila tidak diubah)',
+                          ),
+                          validator: (v) {
+                            if (user == null && (v == null || v.isEmpty)) {
+                              return 'Password wajib diisi';
+                            }
+                            if (v != null && v.isNotEmpty && v.length < 6) {
+                              return 'Password minimal 6 karakter';
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (formKey.currentState!.validate()) {
+                    Navigator.pop(context, true);
+                  }
+                },
+                child: const Text('Simpan'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  Navigator.pop(context, true);
-                }
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
         ),
-      ),
-    );
-    if (saved == true && mounted) {
-      final error = widget.store.saveUser(
-        id: user?.id,
-        name: name.text.trim(),
-        email: email.text,
-        role: role,
-        password: password.text.isEmpty ? null : password.text,
       );
-      if (error != null) showMessage(context, error);
+
+      if (saved == true && mounted) {
+        final error = widget.store.saveUser(
+          id: user?.id,
+          name: name.text.trim(),
+          email: email.text.trim(),
+          role: role,
+          password: password.text.isEmpty ? null : password.text,
+        );
+        if (error != null && mounted) {
+          showMessage(context, error);
+        }
+      }
+    } finally {
+      name.dispose();
+      email.dispose();
+      password.dispose();
     }
   }
 
@@ -425,6 +530,13 @@ class _UserListPageState extends State<UserListPage> {
     return ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {
+        final q = _query.trim().toLowerCase();
+        final items = widget.store.users.where((u) {
+          if (q.isEmpty) return true;
+          return u.name.toLowerCase().contains(q) ||
+              u.email.toLowerCase().contains(q);
+        }).toList();
+
         return ListView(
           children: [
             PageTitle(
@@ -436,11 +548,27 @@ class _UserListPageState extends State<UserListPage> {
                 label: const Text('Tambah User'),
               ),
             ),
-            for (final u in widget.store.users)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                decoration: const InputDecoration(
+                  hintText: 'Cari nama atau email user',
+                  prefixIcon: Icon(Icons.search),
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (items.isEmpty) const EmptyState('Tidak ada user.'),
+            for (final u in items)
               Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: ListTile(
-                  leading: CircleAvatar(child: Text(u.name[0].toUpperCase())),
+                  leading: CircleAvatar(
+                    child: Text(
+                      u.name.isNotEmpty ? u.name[0].toUpperCase() : '?',
+                    ),
+                  ),
                   title: Text(
                     '${u.name}${widget.store.currentUser?.id == u.id ? ' (Saya)' : ''}',
                   ),
