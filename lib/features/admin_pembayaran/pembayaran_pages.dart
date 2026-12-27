@@ -30,10 +30,10 @@ Widget _buktiImage(String? base64) {
 }
 
 Future<void> showPembayaranDetail(
-  BuildContext context,
-  AppStore store,
-  Pembayaran p,
-) {
+    BuildContext context,
+    AppStore store,
+    Pembayaran p,
+    ) {
   final warga = store.wargaById(p.wargaId);
   final tagihan = store.tagihanById(p.tagihanId);
   return showDialog<void>(
@@ -132,7 +132,7 @@ class _PembayaranListPageState extends State<PembayaranListPage> {
                       onChanged: (v) => setLocal(() {
                         tagihanId = v ?? tagihanId;
                         jumlah.text =
-                            '${store.tagihanById(tagihanId)?.jumlahIuran ?? 0}';
+                        '${store.tagihanById(tagihanId)?.jumlahIuran ?? 0}';
                       }),
                     ),
                     const SizedBox(height: 12),
@@ -148,7 +148,7 @@ class _PembayaranListPageState extends State<PembayaranListPage> {
                           labelText: 'Jumlah bayar (Rp)',
                         ),
                         validator: (v) =>
-                            v == null || v.isEmpty ? 'Wajib diisi' : null,
+                        v == null || v.isEmpty ? 'Wajib diisi' : null,
                       ),
                     ),
                     DropdownButtonFormField<StatusPembayaran>(
@@ -202,10 +202,10 @@ class _PembayaranListPageState extends State<PembayaranListPage> {
       listenable: widget.store,
       builder: (context, _) {
         final items =
-            widget.store.pembayaranList
-                .where((p) => _filter == null || p.status == _filter)
-                .toList()
-              ..sort((a, b) => b.id.compareTo(a.id));
+        widget.store.pembayaranList
+            .where((p) => _filter == null || p.status == _filter)
+            .toList()
+          ..sort((a, b) => b.id.compareTo(a.id));
         return ListView(
           children: [
             PageTitle(
@@ -331,7 +331,6 @@ class VerifikasiPage extends StatelessWidget {
               'Verifikasi Pembayaran',
               subtitle: 'Periksa bukti, lalu setujui atau tolak secara manual',
             ),
-            const SimulasiBanner(),
             const SizedBox(height: 8),
             if (items.isEmpty)
               const EmptyState('Tidak ada pembayaran menunggu verifikasi.'),
@@ -524,7 +523,6 @@ class _PaymentSettingPageState extends State<PaymentSettingPage> {
                 label: const Text('Tambah'),
               ),
             ),
-            const SimulasiBanner(),
             const SizedBox(height: 8),
             if (widget.store.paymentSettings.isEmpty)
               const EmptyState('Belum ada pengaturan pembayaran.'),

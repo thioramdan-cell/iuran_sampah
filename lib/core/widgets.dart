@@ -140,28 +140,6 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-class SimulasiBanner extends StatelessWidget {
-  const SimulasiBanner({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        border: Border.all(color: const Color(0xFFF59E0B)),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Text(
-        'Mode simulasi: data tersimpan lokal di perangkat/browser ini saja dan bukan pembayaran sungguhan.',
-        style: TextStyle(fontSize: 12),
-      ),
-    );
-  }
-}
-
 Future<bool> confirmDialog(BuildContext context, String message) async {
   final result = await showDialog<bool>(
     context: context,
