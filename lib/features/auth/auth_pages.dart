@@ -78,7 +78,6 @@ class _LoginPageState extends State<LoginPage> {
                         style: const TextStyle(color: Colors.black54),
                       ),
                       const SizedBox(height: 8),
-                      const SimulasiBanner(),
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _email,
@@ -121,15 +120,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        isAdmin
-                            ? 'Akun demo admin: admin@desa.id / admin123'
-                            : 'Akun demo warga: budi@warga.id / warga123',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.black54,
-                        ),
-                      ),
+
                       const Divider(height: 28),
                       if (isAdmin)
                         TextButton(

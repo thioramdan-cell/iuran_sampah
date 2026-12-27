@@ -69,7 +69,6 @@ class _LaporanPageState extends State<LaporanPage> {
                 label: const Text('Salin Rekap CSV'),
               ),
             ),
-            const SimulasiBanner(),
             Padding(
               padding: const EdgeInsets.all(16),
               child: DropdownButtonFormField<int?>(

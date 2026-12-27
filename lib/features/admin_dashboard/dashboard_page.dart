@@ -61,7 +61,6 @@ class AdminDashboardPage extends StatelessWidget {
               'Dashboard Admin',
               subtitle: 'Selamat datang, ${store.currentUser?.name ?? ''}',
             ),
-            const SimulasiBanner(),
             Padding(
               padding: const EdgeInsets.all(16),
               child: LayoutBuilder(
